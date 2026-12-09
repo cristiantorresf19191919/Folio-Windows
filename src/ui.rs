@@ -14,7 +14,7 @@ use std::{
     sync::mpsc,
     time::{Duration, Instant},
 };
-const ACCENT: Color32 = Color32::from_rgb(163, 255, 18);
+const ACCENT: Color32 = Color32::from_rgb(121, 193, 244);
 const MUTED: Color32 = Color32::from_rgb(146, 155, 167);
 pub struct Reader {
     library: Library,
@@ -438,7 +438,7 @@ impl eframe::App for Reader {
         egui::TopBottomPanel::top("top")
             .frame(egui::Frame::new().inner_margin(14))
             .show(ctx, |ui| {
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     crate::design::brand(ui, "Folio", "YOUR READING SPACE", ACCENT);
                     ui.add_space(18.);
                     if ui.button("Open…").clicked()
@@ -456,7 +456,7 @@ impl eframe::App for Reader {
                     ui.toggle_value(&mut self.sidebar, "Library");
                     ui.toggle_value(&mut self.notebook, "Notebook");
                 });
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     let old = self.library.theme.clone();
                     egui::ComboBox::from_id_salt("theme")
                         .selected_text(&self.library.theme)

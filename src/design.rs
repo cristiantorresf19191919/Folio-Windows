@@ -441,7 +441,7 @@ mod design_tests {
     fn native_window_icon_is_complete_rgba() {
         let i = icon();
         assert_eq!(i.rgba.len(), 64 * 64 * 4);
-        assert!(i.rgba.chunks_exact(4).any(|p| p[3] == 0));
-        assert!(i.rgba.chunks_exact(4).any(|p| p[3] == 255));
+        assert!(i.rgba.as_chunks::<4>().0.iter().any(|p| p[3] == 0));
+        assert!(i.rgba.as_chunks::<4>().0.iter().any(|p| p[3] == 255));
     }
 }
