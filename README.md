@@ -77,3 +77,11 @@ Hands-on Windows behavior/performance validation remains your next step.
 
 Original code: all rights reserved. Dependencies retain their own licenses.
 Public source availability is not an open-source license grant.
+
+## Windows glass refresh
+
+App-selected dark/light themes now remain consistent when Windows uses another
+appearance. Glass capsules have short hover, press and selection transitions;
+reduced-motion preferences disable them. Filled slider tracks and readable value
+controls improve precision. Original app icons are embedded in the executable
+and window, with `app.ico` included for shortcuts. No idle decorative animation.

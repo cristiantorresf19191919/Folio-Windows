@@ -1,97 +1,168 @@
 //! Shared visual language adapted from the Mac apps: graphite glass, precise
 //! accents, readable type, capsule actions and short input-driven transitions.
 use eframe::egui::{self, Color32, RichText, Stroke, Vec2};
-pub const CANVAS: Color32 = Color32::from_rgb(7, 8, 10);
-pub const SURFACE: Color32 = Color32::from_rgb(20, 22, 26);
-pub const BORDER: Color32 = Color32::from_rgb(43, 46, 51);
+pub const CANVAS: Color32 = Color32::from_rgb(12, 16, 24);
+pub const SURFACE: Color32 = Color32::from_rgb(25, 31, 42);
+pub const BORDER: Color32 = Color32::from_rgb(61, 70, 86);
 pub fn configure(ctx: &egui::Context, accent: Color32, dark: bool) {
+    let theme = if dark {
+        egui::Theme::Dark
+    } else {
+        egui::Theme::Light
+    };
+    // Pin the app-selected theme. Styling only the current OS-selected theme
+    // causes light controls and black text to return on the next frame.
+    ctx.set_theme(if dark {
+        egui::ThemePreference::Dark
+    } else {
+        egui::ThemePreference::Light
+    });
     let mut style = (*ctx.style()).clone();
-    style.spacing.item_spacing = Vec2::new(10., 12.);
-    style.spacing.button_padding = Vec2::new(15., 10.);
+    let paper = style.visuals.panel_fill;
+    style.visuals = if dark {
+        egui::Visuals::dark()
+    } else {
+        egui::Visuals::light()
+    };
+    style.spacing.item_spacing = Vec2::new(12., 12.);
+    style.spacing.button_padding = Vec2::new(16., 10.);
     style.spacing.interact_size = Vec2::new(40., 36.);
-    style.spacing.slider_width = 220.;
+    style.spacing.slider_width = 260.;
+    style.spacing.slider_rail_height = 6.;
     style.spacing.text_edit_width = 240.;
-    style.spacing.window_margin = egui::Margin::same(20);
-    style
-        .text_styles
-        .insert(egui::TextStyle::Body, egui::FontId::proportional(15.));
-    style
-        .text_styles
-        .insert(egui::TextStyle::Button, egui::FontId::proportional(14.));
-    style
-        .text_styles
-        .insert(egui::TextStyle::Heading, egui::FontId::proportional(25.));
-    style
-        .text_styles
-        .insert(egui::TextStyle::Small, egui::FontId::proportional(12.));
-    style.visuals.window_corner_radius = egui::CornerRadius::same(20);
+    style.spacing.window_margin = egui::Margin::same(22);
+    for (kind, size) in [
+        (egui::TextStyle::Body, 15.),
+        (egui::TextStyle::Button, 14.),
+        (egui::TextStyle::Heading, 25.),
+        (egui::TextStyle::Small, 12.),
+    ] {
+        style
+            .text_styles
+            .insert(kind, egui::FontId::proportional(size));
+    }
+    style.visuals.window_corner_radius = egui::CornerRadius::same(22);
     style.visuals.menu_corner_radius = egui::CornerRadius::same(14);
+    style.visuals.panel_fill = if dark { CANVAS } else { paper };
+    style.visuals.window_fill = if dark {
+        SURFACE
+    } else {
+        Color32::from_rgb(249, 249, 246)
+    };
+    style.visuals.extreme_bg_color = if dark {
+        Color32::from_rgb(13, 17, 24)
+    } else {
+        Color32::from_rgb(239, 241, 244)
+    };
+    style.visuals.faint_bg_color = if dark {
+        Color32::from_rgb(27, 33, 43)
+    } else {
+        Color32::from_rgb(233, 237, 241)
+    };
+    let text = if dark {
+        Color32::from_rgb(239, 242, 248)
+    } else {
+        Color32::from_rgb(30, 39, 51)
+    };
+    style.visuals.override_text_color = Some(text);
     style.visuals.window_stroke = Stroke::new(
         1_f32,
         if dark {
             BORDER
         } else {
-            Color32::from_gray(214)
+            Color32::from_gray(204)
         },
     );
     style.visuals.window_shadow = egui::epaint::Shadow {
-        offset: [0, 10],
-        blur: 28,
+        offset: [0, 12],
+        blur: 32,
         spread: 0,
-        color: Color32::from_black_alpha(if dark { 90 } else { 26 }),
+        color: Color32::from_black_alpha(if dark { 95 } else { 25 }),
     };
-    if dark {
-        style.visuals.panel_fill = CANVAS;
-        style.visuals.window_fill = SURFACE;
-        style.visuals.extreme_bg_color = Color32::from_rgb(10, 11, 13);
-        style.visuals.faint_bg_color = Color32::from_rgb(17, 19, 22);
-        style.visuals.override_text_color = Some(Color32::from_rgb(239, 238, 233));
+    style.visuals.selection.bg_fill = if dark {
+        accent.gamma_multiply(0.30)
     } else {
-        style.visuals.override_text_color = None;
-    }
-    style.visuals.selection.bg_fill = accent.gamma_multiply(if dark { 0.28 } else { 0.18 });
-    style.visuals.selection.stroke = Stroke::new(1_f32, accent);
+        Color32::from_rgb(205, 224, 231)
+    };
+    style.visuals.selection.stroke = Stroke::new(
+        1_f32,
+        if dark {
+            accent
+        } else {
+            Color32::from_rgb(39, 84, 99)
+        },
+    );
     style.visuals.hyperlink_color = if dark {
         accent
     } else {
-        Color32::from_rgb(49, 93, 151)
+        Color32::from_rgb(32, 86, 126)
     };
+    style.visuals.slider_trailing_fill = true;
+    style.visuals.handle_shape = egui::style::HandleShape::Circle;
+    let widgets = &mut style.visuals.widgets;
     for widget in [
-        &mut style.visuals.widgets.inactive,
-        &mut style.visuals.widgets.hovered,
-        &mut style.visuals.widgets.active,
-        &mut style.visuals.widgets.open,
+        &mut widgets.noninteractive,
+        &mut widgets.inactive,
+        &mut widgets.hovered,
+        &mut widgets.active,
+        &mut widgets.open,
     ] {
-        widget.corner_radius = egui::CornerRadius::same(12);
+        widget.corner_radius = egui::CornerRadius::same(11);
+        widget.fg_stroke = Stroke::new(1.3_f32, text);
         widget.bg_stroke = Stroke::new(
             1_f32,
             if dark {
                 BORDER
             } else {
-                Color32::from_gray(207)
+                Color32::from_gray(199)
             },
         );
     }
-    style.visuals.widgets.inactive.weak_bg_fill = if dark {
-        Color32::from_rgb(24, 26, 30)
+    widgets.noninteractive.bg_fill = if dark {
+        SURFACE
     } else {
-        Color32::from_gray(237)
+        Color32::from_gray(242)
     };
-    style.visuals.widgets.inactive.bg_fill = if dark {
-        Color32::from_rgb(30, 32, 36)
+    widgets.noninteractive.fg_stroke.color = if dark {
+        Color32::from_rgb(176, 185, 201)
     } else {
-        Color32::from_gray(226)
+        Color32::from_rgb(74, 84, 101)
     };
-    style.visuals.widgets.hovered.weak_bg_fill = if dark {
-        Color32::from_rgb(37, 40, 46)
+    widgets.inactive.bg_fill = if dark {
+        Color32::from_rgb(44, 52, 66)
     } else {
-        Color32::from_gray(220)
+        Color32::from_rgb(216, 225, 232)
     };
-    style.visuals.widgets.hovered.bg_stroke = Stroke::new(1_f32, accent.gamma_multiply(0.6));
-    style.visuals.widgets.active.weak_bg_fill = accent.gamma_multiply(0.24);
-    style.visuals.widgets.active.bg_fill = accent.gamma_multiply(0.6);
-    style.animation_time = if reduced_motion() { 0. } else { 0.2 };
-    ctx.set_style(style);
+    widgets.inactive.weak_bg_fill = if dark {
+        Color32::from_rgb(32, 39, 51)
+    } else {
+        Color32::from_rgb(236, 240, 244)
+    };
+    widgets.hovered.bg_fill = if dark {
+        Color32::from_rgb(68, 79, 96)
+    } else {
+        Color32::from_rgb(200, 217, 227)
+    };
+    widgets.hovered.weak_bg_fill = if dark {
+        Color32::from_rgb(42, 51, 67)
+    } else {
+        Color32::from_rgb(222, 232, 239)
+    };
+    widgets.hovered.bg_stroke = Stroke::new(1_f32, accent.gamma_multiply(0.72));
+    widgets.active.bg_fill = if dark {
+        accent.gamma_multiply(0.68)
+    } else {
+        Color32::from_rgb(149, 184, 196)
+    };
+    widgets.active.weak_bg_fill = if dark {
+        accent.gamma_multiply(0.24)
+    } else {
+        Color32::from_rgb(210, 228, 235)
+    };
+    widgets.active.bg_stroke = Stroke::new(1.3_f32, accent);
+    widgets.open = widgets.active;
+    style.animation_time = if reduced_motion() { 0. } else { 0.18 };
+    ctx.set_style_of(theme, style);
 }
 pub fn reduced_motion() -> bool {
     #[cfg(windows)]
@@ -130,59 +201,82 @@ pub fn tab(ui: &mut egui::Ui, label: &str, selected: bool, accent: Color32) -> e
         .painter()
         .layout_no_wrap(label.to_owned(), font, Color32::WHITE);
     let (rect, response) =
-        ui.allocate_exact_size(Vec2::new(galley.size().x + 32., 38.), egui::Sense::click());
+        ui.allocate_exact_size(Vec2::new(galley.size().x + 36., 40.), egui::Sense::click());
     response.widget_info(|| {
         egui::WidgetInfo::selected(egui::WidgetType::SelectableLabel, true, selected, label)
     });
-    let keyboard = ui.input(|i| {
-        i.events
-            .iter()
-            .any(|e| matches!(e, egui::Event::Key { pressed: true, .. }))
-    });
-    let duration = if reduced_motion() || keyboard {
-        0.
-    } else {
-        0.2
-    };
+    let duration = if reduced_motion() { 0. } else { 0.18 };
     let hover =
         ui.ctx()
             .animate_bool_with_time(response.id.with("hover"), response.hovered(), duration);
     let active = ui
         .ctx()
         .animate_bool_with_time(response.id.with("selection"), selected, duration);
+    let pressed = ui.ctx().animate_bool_with_time(
+        response.id.with("press"),
+        response.is_pointer_button_down_on(),
+        duration * 0.5,
+    );
     let dark = ui.visuals().dark_mode;
     let base = if dark {
-        Color32::from_rgb(26, 28, 32)
+        Color32::from_rgb(29, 37, 50)
     } else {
-        Color32::from_gray(235)
+        Color32::from_rgb(233, 239, 243)
     };
-    let fill = Color32::from_rgb(
-        (base.r() as f32 + hover * 8.) as u8,
-        (base.g() as f32 + hover * 8.) as u8,
-        (base.b() as f32 + hover * 8.) as u8,
-    );
-    let rect = if response.is_pointer_button_down_on() {
-        rect.shrink(0.7)
-    } else {
-        rect
-    };
-    ui.painter().rect_filled(rect, 19, fill);
-    if active > 0.001 {
-        ui.painter()
-            .rect_filled(rect, 19, accent.gamma_multiply(active * 0.22));
-        ui.painter().rect_stroke(
-            rect,
-            19,
-            Stroke::new(1_f32, accent.gamma_multiply(active * 0.7)),
-            egui::StrokeKind::Inside,
-        );
-    }
-    let color = if selected {
+    let fill = mix(
+        base,
         if dark {
-            accent
+            accent.gamma_multiply(0.30)
         } else {
-            Color32::from_rgb(32, 47, 40)
+            Color32::from_rgb(200, 222, 228)
+        },
+        active,
+    );
+    let fill = mix(
+        fill,
+        if dark {
+            Color32::from_rgb(57, 67, 84)
+        } else {
+            Color32::from_rgb(217, 230, 239)
+        },
+        hover * 0.35,
+    );
+    let rect = rect.shrink(pressed * 0.8);
+
+    // Rounded base and a restrained inner highlight retain readable content.
+    ui.painter().rect_filled(rect, 20, fill);
+    let rim = if selected {
+        accent
+    } else {
+        if dark {
+            BORDER
+        } else {
+            Color32::from_gray(204)
         }
+    };
+    ui.painter().rect_stroke(
+        rect,
+        20,
+        Stroke::new(1_f32, mix(rim, accent, hover * 0.55)),
+        egui::StrokeKind::Inside,
+    );
+    let shine = rect.shrink2(Vec2::new(14., 2.));
+    ui.painter().line_segment(
+        [
+            shine.left_top() + Vec2::new(0., 1.),
+            shine.right_top() + Vec2::new(0., 1.),
+        ],
+        Stroke::new(
+            1_f32,
+            if dark {
+                Color32::from_rgb(83, 92, 108)
+            } else {
+                Color32::WHITE
+            },
+        ),
+    );
+    let color = if selected && dark {
+        accent
     } else {
         ui.visuals().text_color()
     };
@@ -193,7 +287,25 @@ pub fn tab(ui: &mut egui::Ui, label: &str, selected: bool, accent: Color32) -> e
         egui::FontId::proportional(14.),
         color,
     );
-    response
+    if response.has_focus() {
+        ui.painter().rect_stroke(
+            rect.expand(3.),
+            23,
+            Stroke::new(1.5_f32, accent),
+            egui::StrokeKind::Outside,
+        );
+    }
+    // Keep allocations and repaint requests bounded to active transitions.
+
+    response.on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
+    let t = t.clamp(0., 1.);
+    Color32::from_rgb(
+        (a.r() as f32 + (b.r() as f32 - a.r() as f32) * t) as u8,
+        (a.g() as f32 + (b.g() as f32 - a.g() as f32) * t) as u8,
+        (a.b() as f32 + (b.b() as f32 - a.b() as f32) * t) as u8,
+    )
 }
 pub fn brand(ui: &mut egui::Ui, name: &str, detail: &str, accent: Color32) {
     ui.horizontal(|ui| {
@@ -250,8 +362,8 @@ pub fn brand(ui: &mut egui::Ui, name: &str, detail: &str, accent: Color32) {
 pub fn glass() -> egui::Frame {
     egui::Frame::new()
         .fill(SURFACE)
-        .corner_radius(20)
-        .inner_margin(20)
+        .corner_radius(22)
+        .inner_margin(22)
         .stroke(Stroke::new(1_f32, BORDER))
         .shadow(egui::epaint::Shadow {
             offset: [0, 6],
@@ -297,5 +409,39 @@ pub fn chrome(cc: &eframe::CreationContext<'_>, dark: bool) {
     #[cfg(not(windows))]
     {
         let _ = (cc, dark);
+    }
+}
+
+pub fn icon() -> egui::IconData {
+    egui::IconData {
+        rgba: include_bytes!("../assets/app.rgba").to_vec(),
+        width: 64,
+        height: 64,
+    }
+}
+#[cfg(test)]
+mod design_tests {
+    use super::*;
+    #[test]
+    fn explicit_theme_survives_opposite_system_preference() {
+        let ctx = egui::Context::default();
+        ctx.set_theme(egui::ThemePreference::Light);
+        configure(&ctx, Color32::from_rgb(235, 185, 112), true);
+        assert_eq!(ctx.theme(), egui::Theme::Dark);
+        let s = ctx.style_of(egui::Theme::Dark);
+        assert!(s.visuals.dark_mode);
+        assert!(s.visuals.text_color().r() > 220);
+        assert!(s.visuals.widgets.inactive.bg_fill.r() < 100);
+        assert!(s.visuals.slider_trailing_fill);
+        configure(&ctx, Color32::from_rgb(100, 160, 190), false);
+        assert_eq!(ctx.theme(), egui::Theme::Light);
+        assert!(!ctx.style_of(egui::Theme::Light).visuals.dark_mode);
+    }
+    #[test]
+    fn native_window_icon_is_complete_rgba() {
+        let i = icon();
+        assert_eq!(i.rgba.len(), 64 * 64 * 4);
+        assert!(i.rgba.chunks_exact(4).any(|p| p[3] == 0));
+        assert!(i.rgba.chunks_exact(4).any(|p| p[3] == 255));
     }
 }

@@ -6,6 +6,7 @@ fn main() -> eframe::Result {
         "Folio",
         eframe::NativeOptions {
             viewport: eframe::egui::ViewportBuilder::default()
+                .with_icon(crate::design::icon())
                 .with_inner_size([1160., 800.])
                 .with_min_inner_size([860., 600.]),
             ..Default::default()
