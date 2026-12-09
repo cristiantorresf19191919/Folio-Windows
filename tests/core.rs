@@ -1,5 +1,38 @@
 use folio_windows::{diagrams, documents, epub, library::Library};
 #[test]
+fn compressed_epub_spine_survives_zip_dependency_upgrade() {
+    use std::io::{Cursor, Write};
+    let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    for (name, text) in [
+        (
+            "META-INF/container.xml",
+            "<container><rootfiles><rootfile full-path=\"OEBPS/package.opf\"/></rootfiles></container>",
+        ),
+        (
+            "OEBPS/package.opf",
+            "<package><manifest><item id=\"chapter\" href=\"chapter.xhtml\"/></manifest><spine><itemref idref=\"chapter\"/></spine></package>",
+        ),
+        (
+            "OEBPS/chapter.xhtml",
+            "<html><body><h1>A reading room</h1><p>Compressed EPUB content.</p></body></html>",
+        ),
+    ] {
+        zip.start_file(
+            name,
+            zip::write::SimpleFileOptions::default()
+                .compression_method(zip::CompressionMethod::Deflated),
+        )
+        .unwrap();
+        zip.write_all(text.as_bytes()).unwrap();
+    }
+    let data = zip.finish().unwrap().into_inner();
+    let chapters = epub::chapters(&data).unwrap();
+    assert_eq!(chapters.len(), 1);
+    assert!(chapters[0].markdown.contains("A reading room"));
+    assert!(chapters[0].markdown.contains("Compressed EPUB content."));
+    assert!(epub::chapters(&data[..data.len() / 2]).is_err());
+}
+#[test]
 fn epub_paths_never_escape_the_archive() {
     assert_eq!(
         epub::member_path("OEBPS/package.opf", "text/ch1.xhtml").unwrap(),
