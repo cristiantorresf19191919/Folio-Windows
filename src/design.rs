@@ -295,6 +295,17 @@ pub fn tab(ui: &mut egui::Ui, label: &str, selected: bool, accent: Color32) -> e
             egui::StrokeKind::Outside,
         );
     }
+    if active > 0.01 {
+        let width = (rect.width() - 32.) * active;
+        let center = rect.center_bottom() - Vec2::new(0., 4.);
+        ui.painter().line_segment(
+            [
+                center - Vec2::new(width * 0.5, 0.),
+                center + Vec2::new(width * 0.5, 0.),
+            ],
+            Stroke::new(2.0_f32, accent),
+        );
+    }
     // Keep allocations and repaint requests bounded to active transitions.
 
     response.on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -309,7 +320,7 @@ fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
 }
 pub fn brand(ui: &mut egui::Ui, name: &str, detail: &str, accent: Color32) {
     ui.horizontal(|ui| {
-        let (rect, _) = ui.allocate_exact_size(Vec2::splat(42.), egui::Sense::hover());
+        let (rect, response) = ui.allocate_exact_size(Vec2::splat(42.), egui::Sense::hover());
         let p = ui.painter();
         p.rect_filled(rect, 13, SURFACE);
         p.rect_stroke(
@@ -319,6 +330,18 @@ pub fn brand(ui: &mut egui::Ui, name: &str, detail: &str, accent: Color32) {
             egui::StrokeKind::Inside,
         );
         let c = rect.center();
+        orbit(p, c, 17., 0.3, accent.gamma_multiply(0.45));
+        let t = ui.ctx().animate_bool_with_time(
+            response.id.with("brand-glow"),
+            response.hovered(),
+            if reduced_motion() { 0. } else { 0.25 },
+        );
+        p.rect_stroke(
+            rect.expand(2. * t),
+            15,
+            Stroke::new(1.0_f32, accent.gamma_multiply(0.2 + t * 0.4)),
+            egui::StrokeKind::Outside,
+        );
         match name {
             "Aperture" => {
                 p.circle_stroke(c, 13., Stroke::new(1.7_f32, accent));
@@ -361,8 +384,8 @@ pub fn brand(ui: &mut egui::Ui, name: &str, detail: &str, accent: Color32) {
 }
 pub fn glass() -> egui::Frame {
     egui::Frame::new()
-        .fill(SURFACE)
-        .corner_radius(22)
+        .fill(Color32::from_rgba_unmultiplied(25, 31, 43, 240))
+        .corner_radius(24)
         .inner_margin(22)
         .stroke(Stroke::new(1_f32, BORDER))
         .shadow(egui::epaint::Shadow {
@@ -419,6 +442,108 @@ pub fn icon() -> egui::IconData {
         height: 64,
     }
 }
+/// A finite content reveal: no repaint loop remains after the transition.
+pub fn reveal(ui: &mut egui::Ui, key: impl std::hash::Hash) {
+    if reduced_motion() {
+        return;
+    }
+    let now = ui.input(|i| i.time);
+    let id = egui::Id::new("content-reveal");
+    let key = egui::Id::new(key);
+    let start = ui.ctx().data_mut(|d| {
+        let (old, start) = d.get_temp::<(egui::Id, f64)>(id).unwrap_or((key, now));
+        let start = if old == key { start } else { now };
+        d.insert_temp(id, (key, start));
+        start
+    });
+    let t = ((now - start) / 0.32).clamp(0., 1.) as f32;
+    let eased = 1. - (1. - t).powi(3);
+    ui.set_opacity(0.35 + 0.65 * eased);
+    ui.add_space((1. - eased) * 8.);
+    if t < 1. {
+        ui.ctx()
+            .request_repaint_after(std::time::Duration::from_millis(16));
+    }
+}
+/// Painted light on the canvas, rather than a blur pass over the desktop.
+pub fn atmosphere(ui: &egui::Ui, accent: Color32) {
+    let r = ui.max_rect();
+    let dark = ui.visuals().dark_mode;
+    let mut mesh = egui::Mesh::default();
+    let base = if dark {
+        CANVAS
+    } else {
+        ui.visuals().panel_fill
+    };
+    for (p, c) in [
+        (r.left_top(), base),
+        (
+            r.right_top(),
+            mix(base, accent, if dark { 0.10 } else { 0.035 }),
+        ),
+        (r.right_bottom(), base),
+        (
+            r.left_bottom(),
+            mix(
+                base,
+                Color32::from_rgb(65, 140, 159),
+                if dark { 0.08 } else { 0.025 },
+            ),
+        ),
+    ] {
+        mesh.colored_vertex(p, c);
+    }
+    mesh.add_triangle(0, 1, 2);
+    mesh.add_triangle(0, 2, 3);
+    ui.painter().add(egui::Shape::mesh(mesh));
+}
+pub fn orbit(p: &egui::Painter, c: egui::Pos2, radius: f32, phase: f32, accent: Color32) {
+    for (scale, alpha) in [(1.16, 9), (1.0, 16), (0.82, 21)] {
+        p.circle_filled(
+            c,
+            radius * scale,
+            Color32::from_rgba_unmultiplied(accent.r(), accent.g(), accent.b(), alpha),
+        );
+    }
+    p.circle_stroke(c, radius, Stroke::new(1.0_f32, accent.gamma_multiply(0.25)));
+    for ring in 0..3 {
+        let start = phase * (if ring == 1 { -1. } else { 1. }) + ring as f32 * 2.1;
+        let points = (0..42)
+            .map(|i| c + Vec2::angled(start + i as f32 / 41. * 1.5) * (radius - ring as f32 * 8.))
+            .collect();
+        p.add(egui::Shape::line(
+            points,
+            Stroke::new(
+                if ring == 0 { 2.0_f32 } else { 1.0_f32 },
+                accent.gamma_multiply(1. - ring as f32 * 0.2),
+            ),
+        ));
+    }
+    for i in 0..5 {
+        let angle = phase * 0.4 + i as f32 * std::f32::consts::TAU / 5.;
+        let point = c + Vec2::angled(angle) * (radius + 7.);
+        p.circle_filled(point, if i == 0 { 3. } else { 1.5 }, accent);
+    }
+}
+#[allow(dead_code)]
+pub fn card<R>(ui: &mut egui::Ui, accent: Color32, body: impl FnOnce(&mut egui::Ui) -> R) -> R {
+    let output = glass().show(ui, body);
+    let hover = ui.ctx().animate_bool_with_time(
+        output.response.id.with("card-light"),
+        output.response.hovered(),
+        if reduced_motion() { 0. } else { 0.2 },
+    );
+    let r = output.response.rect;
+    ui.painter().line_segment(
+        [
+            r.left_top() + Vec2::new(22., 1.),
+            r.right_top() + Vec2::new(-22., 1.),
+        ],
+        Stroke::new(1.0_f32, mix(BORDER, accent, 0.15 + hover * 0.45)),
+    );
+    output.inner
+}
+
 #[cfg(test)]
 mod design_tests {
     use super::*;

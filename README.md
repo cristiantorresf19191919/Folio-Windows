@@ -85,3 +85,7 @@ appearance. Glass capsules have short hover, press and selection transitions;
 reduced-motion preferences disable them. Filled slider tracks and readable value
 controls improve precision. Original app icons are embedded in the executable
 and window, with `app.ico` included for shortcuts. No idle decorative animation.
+
+### Interface polish
+
+Layered canvas lighting, illuminated native brand marks, animated tab indicators and finite content reveals share the app family design. Windows reduced-motion preference is respected; content reveals stop repainting after 320 ms.
